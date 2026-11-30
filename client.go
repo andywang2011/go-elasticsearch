@@ -28,6 +28,9 @@ func defaultBaseTransport(cfg Config) http.RoundTripper {
 		t := dt.Clone()
 		t.DialContext = (&net.Dialer{Timeout: cfg.Timeout, KeepAlive: 30 * time.Second}).DialContext
 		t.TLSHandshakeTimeout = cfg.Timeout
+		if cfg.MaxIdleConnsPerHost > 0 {
+			t.MaxIdleConnsPerHost = cfg.MaxIdleConnsPerHost
+		}
 		return t
 	}
 	return http.DefaultTransport

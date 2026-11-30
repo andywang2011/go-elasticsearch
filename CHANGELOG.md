@@ -9,6 +9,14 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-30
+
+
+### Added
+
+- `Config.MaxIdleConnsPerHost` applied on the cloned default `http.Transport` when > 0.
+
+
 ## [0.2.0] - 2026-11-07
 
 ### Breaking

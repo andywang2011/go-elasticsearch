@@ -140,10 +140,13 @@ type roundTripperFunc func(*http.Request) (*http.Response, error)
 func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestDefaultBaseTransport_clonesWithDialTimeout(t *testing.T) {
-	rt := defaultBaseTransport(Config{Timeout: 3 * time.Second})
+	rt := defaultBaseTransport(Config{Timeout: 3 * time.Second, MaxIdleConnsPerHost: 32})
 	tr, ok := rt.(*http.Transport)
 	if !ok || tr == http.DefaultTransport || tr.TLSHandshakeTimeout != 3*time.Second {
 		t.Fatalf("%T", rt)
+	}
+	if tr.MaxIdleConnsPerHost != 32 {
+		t.Fatalf("MaxIdleConnsPerHost = %d", tr.MaxIdleConnsPerHost)
 	}
 }
 

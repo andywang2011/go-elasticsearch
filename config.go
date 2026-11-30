@@ -30,6 +30,9 @@ type Config struct {
 	Password string
 	// Timeout is the HTTP client timeout.
 	Timeout time.Duration
+	// MaxIdleConnsPerHost sets http.Transport.MaxIdleConnsPerHost on the cloned
+	// default transport when > 0. Zero leaves the Go default (typically 2).
+	MaxIdleConnsPerHost int
 	// Retry controls transient HTTP retry behavior.
 	Retry RetryConfig
 	// RefreshPolicy applies to index and delete operations.
