@@ -12,7 +12,7 @@ go get github.com/andywang2011/go-elasticsearch@v0.1.0
 
 ```go
 client, err := libes.NewClient(context.Background(), libes.Config{
-	Addresses: []string{"http://localhost:9200"},
+	Addresses: []string{"https://localhost:9200"},
 	Username:  "elastic",
 	Password:  "secret",
 })
