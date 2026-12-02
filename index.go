@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/elastic/go-elasticsearch/v8/esapi"
 	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
@@ -32,7 +35,46 @@ func NewIndex[T any](client Client, indexName string) (IndexAPI[T], error) {
 	if !ok || c == nil {
 		return nil, ErrUnsupportedClient
 	}
+	if err := validateIndexName(indexName); err != nil {
+		return nil, err
+	}
 	return &Index[T]{name: indexName, client: c}, nil
+}
+
+// maxIndexNameLen is Elasticsearch's own limit for index names.
+const maxIndexNameLen = 255
+
+var errInvalidIndexName = errors.New("elasticsearch: invalid index name")
+
+// validateIndexName allows lowercase letters, digits, '-' and '_' only, starting with a letter or
+// digit. This rejects wildcards, comma lists, path separators, spaces, dots and leading '.'
+// (system indices such as .kibana), so a name can never address more than one index.
+func validateIndexName(name string) error {
+	if name == "" || len(name) > maxIndexNameLen {
+		return fmt.Errorf("%w: length must be 1-%d", errInvalidIndexName, maxIndexNameLen)
+	}
+	for i := 0; i < len(name); i++ {
+		ch := name[i]
+		switch {
+		case ch >= 'a' && ch <= 'z', ch >= '0' && ch <= '9':
+		case (ch == '-' || ch == '_') && i > 0:
+		default:
+			return fmt.Errorf("%w: only lowercase letters, digits, '-' and '_' are allowed (not as first character for '-' and '_')", errInvalidIndexName)
+		}
+	}
+	return nil
+}
+
+var errInvalidDocID = errors.New("elasticsearch: invalid document id")
+
+// escapeDocID path-escapes a document id so it cannot add path segments, query parameters or
+// fragments, and rejects ids that still contain a dot-dot sequence.
+func escapeDocID(id string) (string, error) {
+	escaped := url.PathEscape(id)
+	if strings.Contains(escaped, "..") || strings.ContainsAny(escaped, "/?#") {
+		return "", fmt.Errorf("%w: contains a path traversal sequence", errInvalidDocID)
+	}
+	return escaped, nil
 }
 
 // IndexDoc indexes or updates a document by ID.
@@ -40,13 +82,17 @@ func (i *Index[T]) IndexDoc(ctx context.Context, id string, body any) error {
 	if i.client == nil {
 		return fmt.Errorf("elasticsearch: client is not initialized")
 	}
+	docID, err := escapeDocID(id)
+	if err != nil {
+		return err
+	}
 	data, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("elasticsearch: marshal document: %w", err)
 	}
 	req := esapi.IndexRequest{
 		Index:      i.name,
-		DocumentID: id,
+		DocumentID: docID,
 		Body:       bytes.NewReader(data),
 		Refresh:    i.client.refresh(),
 	}
@@ -66,9 +112,13 @@ func (i *Index[T]) Delete(ctx context.Context, id string) error {
 	if i.client == nil {
 		return fmt.Errorf("elasticsearch: client is not initialized")
 	}
+	docID, err := escapeDocID(id)
+	if err != nil {
+		return err
+	}
 	req := esapi.DeleteRequest{
 		Index:      i.name,
-		DocumentID: id,
+		DocumentID: docID,
 		Refresh:    i.client.refresh(),
 	}
 	resp, err := req.Do(ctx, i.client.client)

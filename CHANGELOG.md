@@ -9,6 +9,16 @@
 
 ## [Unreleased]
 
+### Security
+
+- S-054: `NewIndex` validates the index name (lowercase letters, digits, `-`, `_`; must start with a letter or
+  digit; max 255 bytes) and returns an error for wildcards, comma lists, `/`, `\`, spaces, dots and a leading `.`
+  (**behavior change**; dated names such as `logs-2026.01.01` are no longer accepted).
+- S-054: `IndexDoc` and `Delete` path-escape the document id and reject ids containing `..`; `?`, `#` and `/`
+  can no longer add query parameters or path segments.
+- S-054: `Config.Validate` fails when credentials (`Username`, `Password` or user info in an address) are used
+  with a non-https address. New `Config.AllowInsecure` opts in to plain http (**behavior change**).
+
 ## [0.2.2] - 2026-11-30
 
 
