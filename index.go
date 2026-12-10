@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"reflect"
 	"strings"
 
 	"github.com/elastic/go-elasticsearch/v8/esapi"
@@ -163,13 +164,20 @@ func (i *Index[T]) HybridSearch(ctx context.Context, req HybridSearchRequest) (*
 	return i.searchBody(ctx, body)
 }
 
+// maxSearchSize caps one page; page further with SearchAfter.
+const maxSearchSize = 1000
+
 func buildSearchBody(size int, fields map[string]any, searchAfter []any, source []string) ([]byte, error) {
 	if size <= 0 {
 		size = 20
 	}
+	size = min(size, maxSearchSize)
 	body := map[string]any{"size": size}
 	for k, v := range fields {
 		if v == nil {
+			continue
+		}
+		if rv := reflect.ValueOf(v); (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Map || rv.Kind() == reflect.Pointer) && rv.IsNil() {
 			continue
 		}
 		switch val := v.(type) {

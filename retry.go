@@ -174,7 +174,22 @@ type retryTransport struct {
 	retry *retryManager
 }
 
+// retrySafe reports whether sending req twice cannot apply a change twice.
+func retrySafe(req *http.Request) bool {
+	switch req.Method {
+	case http.MethodGet, http.MethodHead:
+		return true
+	case http.MethodPost:
+		return strings.HasSuffix(req.URL.Path, "/_search") || strings.HasSuffix(req.URL.Path, "/_count")
+	}
+	return false
+}
+
 func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// A write, or a body that cannot be replayed, is sent exactly once.
+	if !retrySafe(req) || (req.Body != nil && req.Body != http.NoBody && req.GetBody == nil) {
+		return t.base.RoundTrip(req)
+	}
 	var resp *http.Response
 	err := t.retry.execute(req.Context(), func(ctx context.Context) error {
 		r := req
@@ -198,7 +213,7 @@ func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 				// Still retryable: report the status and why the body was unreadable.
 				return httpStatusError(res.StatusCode, fmt.Sprintf("<unreadable body: %v>", readErr))
 			}
-			return httpStatusError(res.StatusCode, string(b))
+			return httpStatusError(res.StatusCode, errorType(b))
 		}
 		resp = res
 		return nil
