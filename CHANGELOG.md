@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Security
 
 - Errors carry only the status and `error.type`, never the response body (SEC-010).
