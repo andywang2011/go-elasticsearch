@@ -83,6 +83,9 @@ func newClientWithRoundTripper(cfg Config, rt http.RoundTripper) (*conn, error) 
 		Username:  cfg.Username,
 		Password:  cfg.Password,
 		Transport: rt,
+		// retryTransport is the only retry layer; the library's own would resend
+		// writes.
+		DisableRetry: true,
 	}
 	esClient, err := es.NewClient(esCfg)
 	if err != nil {

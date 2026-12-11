@@ -228,8 +228,8 @@ func TestReadHelpers_errors(t *testing.T) {
 	if got := readErrorBody(errReader{}); !strings.Contains(got, "unreadable") {
 		t.Fatal(got)
 	}
-	if got := readErrorBody(strings.NewReader(strings.Repeat("x", maxErrorBodyBytes+100))); len(got) != maxErrorBodyBytes {
-		t.Fatal(len(got))
+	if got := readErrorBody(strings.NewReader(strings.Repeat("x", maxErrorBodyBytes+100))); got != "<body omitted>" {
+		t.Fatal(got)
 	}
 }
 
@@ -255,25 +255,25 @@ func TestSearch_truncatedBodyIsError(t *testing.T) {
 
 func TestSearch_errorBodyAndDecodeError(t *testing.T) {
 	status := http.StatusBadRequest
-	body := `{"error":"bad"}`
+	body := `{"error":{"type":"bad_request_exception"}}`
 	srv := esServer(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
 	})
 	defer srv.Close()
 	idx := newTestIndex(t, srv, Config{})
-	if _, err := idx.Search(context.Background(), SearchRequest{}); err == nil || !strings.Contains(err.Error(), `"bad"`) {
+	if _, err := idx.Search(context.Background(), SearchRequest{}); err == nil || !strings.Contains(err.Error(), "bad_request_exception") {
 		t.Fatal(err)
 	}
 	status, body = http.StatusOK, `not json`
 	if _, err := idx.Search(context.Background(), SearchRequest{}); err == nil || !strings.Contains(err.Error(), "decode") {
 		t.Fatal(err)
 	}
-	status, body = http.StatusBadRequest, `{"error":"idx"}`
-	if err := idx.IndexDoc(context.Background(), "1", map[string]any{"a": 1}); err == nil || !strings.Contains(err.Error(), "idx") {
+	status, body = http.StatusBadRequest, `{"error":{"type":"idx_exception"}}`
+	if err := idx.IndexDoc(context.Background(), "1", map[string]any{"a": 1}); err == nil || !strings.Contains(err.Error(), "idx_exception") {
 		t.Fatal(err)
 	}
-	if err := idx.Delete(context.Background(), "1"); err == nil || !strings.Contains(err.Error(), "idx") {
+	if err := idx.Delete(context.Background(), "1"); err == nil || !strings.Contains(err.Error(), "idx_exception") {
 		t.Fatal(err)
 	}
 	status = http.StatusNotFound
@@ -378,7 +378,7 @@ func TestRetryTransport_unreadableRetryBody(t *testing.T) {
 func TestRetryTransport_getBodyError(t *testing.T) {
 	rt := &retryTransport{base: roundTripperFunc(func(*http.Request) (*http.Response, error) { return nil, nil }),
 		retry: newRetryManager(RetryConfig{MaxAttempts: 1})}
-	req, _ := http.NewRequest(http.MethodPost, "http://x", strings.NewReader("b"))
+	req, _ := http.NewRequest(http.MethodGet, "http://x", strings.NewReader("b"))
 	req.GetBody = func() (io.ReadCloser, error) { return nil, errors.New("getbody") }
 	if _, err := rt.RoundTrip(req); err == nil {
 		t.Fatal("expected GetBody error")

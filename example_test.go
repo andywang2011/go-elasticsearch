@@ -8,7 +8,7 @@ import (
 
 func ExampleNewIndex_search() {
 	client, err := libes.NewClient(context.Background(), libes.Config{
-		Addresses: []string{"http://localhost:9200"},
+		Addresses: []string{"https://localhost:9200"},
 		Username:  "elastic",
 		Password:  "secret",
 	})

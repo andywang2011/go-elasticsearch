@@ -2,6 +2,8 @@ package elasticsearch
 
 import (
 	"fmt"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -37,6 +39,9 @@ type Config struct {
 	Retry RetryConfig
 	// RefreshPolicy applies to index and delete operations.
 	RefreshPolicy RefreshPolicy
+	// AllowInsecure permits Username/Password to be sent over plain http. Leave false in
+	// production: with credentials set, every address must be https unless this is true.
+	AllowInsecure bool
 }
 
 // DefaultConfig returns defaults for tests and local development.
@@ -56,6 +61,9 @@ func (c *Config) Validate() error {
 	if len(c.Addresses) == 0 {
 		return fmt.Errorf("elasticsearch config: at least one address is required")
 	}
+	if err := c.validateTransportSecurity(); err != nil {
+		return err
+	}
 	if c.Timeout <= 0 {
 		c.Timeout = defaultTimeout
 	}
@@ -73,4 +81,30 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("elasticsearch config: invalid refresh policy %q", c.RefreshPolicy)
 	}
 	return nil
+}
+
+// validateTransportSecurity refuses to send Basic credentials over plain http unless
+// AllowInsecure is set. Credentials set in Username/Password or embedded in an address count.
+func (c *Config) validateTransportSecurity() error {
+	if c.AllowInsecure {
+		return nil
+	}
+	for _, addr := range c.Addresses {
+		u, err := url.Parse(addr)
+		if err != nil {
+			return fmt.Errorf("elasticsearch config: invalid address %q", redactAddress(addr))
+		}
+		hasCreds := c.Username != "" || c.Password != "" || u.User != nil
+		if hasCreds && !strings.EqualFold(u.Scheme, "https") {
+			return fmt.Errorf("elasticsearch config: address %q must use https when credentials are set (set AllowInsecure to override)", u.Redacted())
+		}
+	}
+	return nil
+}
+
+func redactAddress(addr string) string {
+	if i := strings.Index(addr, "@"); i >= 0 {
+		return "***" + addr[i:]
+	}
+	return addr
 }

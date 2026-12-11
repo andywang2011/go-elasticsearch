@@ -2,17 +2,19 @@ package elasticsearch
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"time"
 )
 
 const (
 	// maxResponseBytes caps search/ping response bodies read into memory.
 	maxResponseBytes = 32 << 20
-	// maxErrorBodyBytes caps error bodies embedded in error messages.
+	// maxErrorBodyBytes caps how much of an error body is inspected.
 	maxErrorBodyBytes = 64 << 10
 )
 
@@ -31,14 +33,29 @@ func readLimited(r io.Reader, limit int64) ([]byte, error) {
 	return b, nil
 }
 
-// readErrorBody returns a bounded, best-effort rendering of an error body.
+// readErrorBody reports only the error type of an error body. Reasons and raw
+// bodies echo request values (and with them personal data) back to the caller.
 func readErrorBody(r io.Reader) string {
 	b, err := io.ReadAll(io.LimitReader(r, maxErrorBodyBytes))
 	if err != nil {
 		return fmt.Sprintf("<unreadable body: %v>", err)
 	}
-	return string(b)
+	return errorType(b)
 }
+
+func errorType(body []byte) string {
+	var parsed struct {
+		Error struct {
+			Type string `json:"type"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(body, &parsed) != nil || !errorTypeRe.MatchString(parsed.Error.Type) {
+		return "<body omitted>"
+	}
+	return parsed.Error.Type
+}
+
+var errorTypeRe = regexp.MustCompile(`^[a-z0-9_]{1,80}$`)
 
 // timeoutTransport applies Config.Timeout to every HTTP attempt. The deadline
 // stays active until the response body is closed so slow bodies are bounded too.
