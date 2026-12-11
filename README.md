@@ -5,7 +5,7 @@ Testable Elasticsearch client for Go with typed `Index[T]`, keyword search, and 
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-elasticsearch@v0.1.0
+go get github.com/andywang2011/go-elasticsearch@latest
 ```
 
 ## Quick start
