@@ -47,20 +47,24 @@ const maxIndexNameLen = 255
 
 var errInvalidIndexName = errors.New("elasticsearch: invalid index name")
 
-// validateIndexName allows lowercase letters, digits, '-' and '_' only, starting with a letter or
-// digit. This rejects wildcards, comma lists, path separators, spaces, dots and leading '.'
-// (system indices such as .kibana), so a name can never address more than one index.
+// validateIndexName allows lowercase letters, digits, '-', '_' and '.', starting with a letter or
+// digit. A dot may only separate other characters (dated names such as logs-2026.01.01), so system
+// indices (.kibana) and ".." stay out. Wildcards, comma lists, path separators and spaces are
+// rejected, so a name can never address more than one index.
 func validateIndexName(name string) error {
 	if name == "" || len(name) > maxIndexNameLen {
 		return fmt.Errorf("%w: length must be 1-%d", errInvalidIndexName, maxIndexNameLen)
+	}
+	if strings.Contains(name, "..") || strings.HasSuffix(name, ".") {
+		return fmt.Errorf("%w: dots may only separate other characters", errInvalidIndexName)
 	}
 	for i := 0; i < len(name); i++ {
 		ch := name[i]
 		switch {
 		case ch >= 'a' && ch <= 'z', ch >= '0' && ch <= '9':
-		case (ch == '-' || ch == '_') && i > 0:
+		case (ch == '-' || ch == '_' || ch == '.') && i > 0:
 		default:
-			return fmt.Errorf("%w: only lowercase letters, digits, '-' and '_' are allowed (not as first character for '-' and '_')", errInvalidIndexName)
+			return fmt.Errorf("%w: only lowercase letters, digits, '-', '_' and '.' are allowed (the first character is a letter or digit)", errInvalidIndexName)
 		}
 	}
 	return nil

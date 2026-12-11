@@ -38,13 +38,13 @@ func newS054Client(t *testing.T) (libes.Client, func() []string) {
 
 func TestS054_NewIndex_RejectsUnsafeNames(t *testing.T) {
 	c, _ := newS054Client(t)
-	bad := []string{"", "logs-*,.kibana", "logs-*", "a,b", "a/b", `a\b`, "a b", ".kibana", "..", "UPPER", "a?b", "a#b", "a%2Fb", "-logs", "_logs", strings.Repeat("a", 256)}
+	bad := []string{"", "logs-*,.kibana", "logs-*", "a,b", "a/b", `a\b`, "a b", ".kibana", "..", "UPPER", "a?b", "a#b", "a%2Fb", "-logs", "_logs", "a..b", "logs.", strings.Repeat("a", 256)}
 	for _, name := range bad {
 		if _, err := libes.NewIndex[map[string]any](c, name); err == nil {
 			t.Errorf("NewIndex(%q) accepted, want error", name)
 		}
 	}
-	for _, name := range []string{"article", "logs-2026", "my_index-1"} {
+	for _, name := range []string{"article", "logs-2026", "my_index-1", "logs-2026.01.01", "app.events"} {
 		if _, err := libes.NewIndex[map[string]any](c, name); err != nil {
 			t.Errorf("NewIndex(%q) rejected: %v", name, err)
 		}

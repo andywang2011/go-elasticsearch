@@ -14,9 +14,9 @@
 - Errors carry only the status and `error.type`, never the response body (SEC-010).
 - **Breaking:** only GET/HEAD and `_search` / `_count` are retried; index, delete and bulk are sent once (REL-004).
 - Search `size` is capped at 1000 and nil `sort` is omitted.
-- S-054: `NewIndex` validates the index name (lowercase letters, digits, `-`, `_`; must start with a letter or
-  digit; max 255 bytes) and returns an error for wildcards, comma lists, `/`, `\`, spaces, dots and a leading `.`
-  (**behavior change**; dated names such as `logs-2026.01.01` are no longer accepted).
+- S-054: `NewIndex` validates the index name (lowercase letters, digits, `-`, `_`, `.`; must start with a letter or
+  digit; max 255 bytes) and returns an error for wildcards, comma lists, `/`, `\`, spaces, a leading or trailing
+  `.` and `..` (**behavior change**). Dated names such as `logs-2026.01.01` are accepted.
 - S-054: `IndexDoc` and `Delete` path-escape the document id and reject ids containing `..`; `?`, `#` and `/`
   can no longer add query parameters or path segments.
 - S-054: `Config.Validate` fails when credentials (`Username`, `Password` or user info in an address) are used
