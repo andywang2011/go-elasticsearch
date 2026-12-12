@@ -111,11 +111,11 @@ func TestNewClient_ctxAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	//lint:ignore SA1012 intentional nil context in test
-	if _, err := NewClient(nil, Config{}); err == nil {
+	if _, err := NewClient(nil, Config{}); err == nil { //nolint:staticcheck // SA1012: intentional nil context in test
 		t.Fatal("expected validation error")
 	}
 	//lint:ignore SA1012 intentional nil context in test
-	if _, err := NewClientWithTransport(nil, Config{}, nil); err == nil {
+	if _, err := NewClientWithTransport(nil, Config{}, nil); err == nil { //nolint:staticcheck // SA1012: intentional nil context in test
 		t.Fatal("expected validation error")
 	}
 	if c, err := NewClientWithTransport(context.Background(), Config{Addresses: []string{"http://x"}}, nil); err != nil || c == nil {
@@ -349,7 +349,7 @@ func TestRetryManager_ctxCancelDuringBackoffAndOp(t *testing.T) {
 		t.Fatal(err)
 	}
 	//lint:ignore SA1012 intentional nil context in test
-	if err := rm.execute(nil, func(context.Context) error { return nil }); err != nil {
+	if err := rm.execute(nil, func(context.Context) error { return nil }); err != nil { //nolint:staticcheck // SA1012: intentional nil context in test
 		t.Fatal(err)
 	}
 	if err := rm.sleep(context.Background(), 0); err != nil {
@@ -362,9 +362,9 @@ func TestRetryTransport_unreadableRetryBody(t *testing.T) {
 	base := roundTripperFunc(func(*http.Request) (*http.Response, error) {
 		calls++
 		if calls == 1 {
-			return &http.Response{StatusCode: 503, Body: io.NopCloser(errReader{})}, nil
+			return &http.Response{StatusCode: http.StatusServiceUnavailable, Body: io.NopCloser(errReader{})}, nil
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
 	})
 	rt := &retryTransport{base: base, retry: newRetryManager(RetryConfig{MaxAttempts: 2, InitialDelay: time.Millisecond, MaxDelay: time.Millisecond, Multiplier: 1})}
 	req, _ := http.NewRequest(http.MethodGet, "http://x", nil)

@@ -58,7 +58,7 @@ func newRetryManager(cfg RetryConfig) *retryManager {
 	}
 }
 
-func (rm *retryManager) execute(ctx context.Context, op func(ctx context.Context) error) error {
+func (rm *retryManager) execute(ctx context.Context, op func(ctx context.Context) error) error { //nolint:contextcheck // a nil ctx from legacy callers is tolerated and replaced by Background
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -98,7 +98,7 @@ func (rm *retryManager) jitter(delay time.Duration) time.Duration {
 	if jitterRange == 0 {
 		jitterRange = 1
 	}
-	j := time.Duration(rand.Int64N(int64(jitterRange * 2)))
+	j := time.Duration(rand.Int64N(int64(jitterRange * 2))) //nolint:gosec // G404: jitter needs no cryptographic randomness
 	return delay - jitterRange + j
 }
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"reflect"
 	"strings"
@@ -131,7 +132,7 @@ func (i *Index[T]) Delete(ctx context.Context, id string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.IsError() && resp.StatusCode != 404 {
+	if resp.IsError() && resp.StatusCode != http.StatusNotFound {
 		return fmt.Errorf("elasticsearch: delete error: %s: %s", resp.Status(), readErrorBody(resp.Body))
 	}
 	return nil
