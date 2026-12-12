@@ -36,7 +36,7 @@ func newS054Client(t *testing.T) (libes.Client, func() []string) {
 	}
 }
 
-func TestS054_NewIndex_RejectsUnsafeNames(t *testing.T) {
+func TestNewIndex_RejectsUnsafeNames(t *testing.T) {
 	c, _ := newS054Client(t)
 	bad := []string{"", "logs-*,.kibana", "logs-*", "a,b", "a/b", `a\b`, "a b", ".kibana", "..", "UPPER", "a?b", "a#b", "a%2Fb", "-logs", "_logs", "a..b", "logs.", strings.Repeat("a", 256)}
 	for _, name := range bad {
@@ -51,7 +51,7 @@ func TestS054_NewIndex_RejectsUnsafeNames(t *testing.T) {
 	}
 }
 
-func TestS054_DocID_TraversalIsRejected(t *testing.T) {
+func TestDocID_TraversalIsRejected(t *testing.T) {
 	c, uris := newS054Client(t)
 	idx, err := libes.NewIndex[map[string]any](c, "logs")
 	if err != nil {
@@ -71,7 +71,7 @@ func TestS054_DocID_TraversalIsRejected(t *testing.T) {
 	}
 }
 
-func TestS054_DocID_QueryAndFragmentAreEscaped(t *testing.T) {
+func TestDocID_QueryAndFragmentAreEscaped(t *testing.T) {
 	c, uris := newS054Client(t)
 	idx, err := libes.NewIndex[map[string]any](c, "logs")
 	if err != nil {
@@ -96,7 +96,7 @@ func TestS054_DocID_QueryAndFragmentAreEscaped(t *testing.T) {
 	}
 }
 
-func TestS054_DocID_NormalIDsAreEscaped(t *testing.T) {
+func TestDocID_NormalIDsAreEscaped(t *testing.T) {
 	c, uris := newS054Client(t)
 	idx, err := libes.NewIndex[map[string]any](c, "logs")
 	if err != nil {
@@ -117,7 +117,7 @@ func TestS054_DocID_NormalIDsAreEscaped(t *testing.T) {
 	}
 }
 
-func TestS054_Validate_BasicAuthRequiresHTTPS(t *testing.T) {
+func TestValidate_BasicAuthRequiresHTTPS(t *testing.T) {
 	cfg := libes.DefaultConfig()
 	cfg.Addresses = []string{"http://127.0.0.1:9200"}
 	cfg.Username, cfg.Password = "elastic", "secret"

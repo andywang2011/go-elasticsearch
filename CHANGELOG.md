@@ -1,13 +1,26 @@
 # Changelog
 
+All notable changes to this project will be documented in this file.
 
-## [{ver}] - 2026-11-29
-
-### Added
-
-- AI agent scaffolding (CLAUDE.md, AGENTS.md, .claude skill, .agents, .cursor rule).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-12
+
+### Security
+
+- `Config` implements `String` / `GoString`; `Password` and credentials embedded in `Addresses` URLs are masked.
+
+### Removed
+
+- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and the nested `examples/` modules (they used `replace => ../..` and a placeholder `v0.0.0`); the scenarios now live in compile-checked `Example*` functions.
+
+### Changed
+
+- `go` directive raised to 1.27.5.
+- Tests renamed from opaque ids (`s054_`, `p1_`) to descriptive names; added `ExampleIndex_HybridSearch`.
 
 ### Changed
 
@@ -30,11 +43,9 @@
 
 ## [0.2.2] - 2026-11-30
 
-
 ### Added
 
 - `Config.MaxIdleConnsPerHost` applied on the cloned default `http.Transport` when > 0.
-
 
 ## [0.2.0] - 2026-11-07
 
@@ -53,8 +64,6 @@
 ### Changed
 
 - CI uses go-version-file; added race, staticcheck, govulncheck, golangci-lint (gosec).
-
-
 
 ### Changed
 

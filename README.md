@@ -42,9 +42,7 @@ _ = result
 
 ## Examples
 
-```bash
-cd go-elasticsearch/examples/search && go run .
-```
+Runnable, compile-checked examples live in the `example_test.go` files and render on pkg.go.dev: see `ExampleIndex_HybridSearch` and the other `Example*` functions. Examples that need a live server are compiled but not run.
 
 ## License
 
