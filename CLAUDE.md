@@ -30,7 +30,7 @@ go doc .
 
 - 调用方注入 `Config`（地址/凭证/池参数）；无 viper / 不读环境变量 / 无 `Fatal` / 无单例。
 - `Client` 为接口（client_iface.go）；HTTP transport 可注入 → httptest 单测。
-- Secure defaults：TLS 优先；响应体 `io.LimitReader` 上限；超时必设。
+- Secure defaults：带凭据（用户名/密码/`APIKey`）必须 https（除非 `AllowInsecure`）；私有 CA 用 `CACert`；响应体 `io.LimitReader` 上限；超时必设；`String`/`GoString`/`LogValue` 脱敏。
 
 ## 改库规则
 

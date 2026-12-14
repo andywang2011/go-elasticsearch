@@ -88,6 +88,9 @@ func (i *Index[T]) IndexDoc(ctx context.Context, id string, body any) error {
 	if i.client == nil {
 		return fmt.Errorf("elasticsearch: client is not initialized")
 	}
+	if id == "" {
+		return fmt.Errorf("%w: id is required", errInvalidDocID)
+	}
 	docID, err := escapeDocID(id)
 	if err != nil {
 		return err
@@ -117,6 +120,9 @@ func (i *Index[T]) IndexDoc(ctx context.Context, id string, body any) error {
 func (i *Index[T]) Delete(ctx context.Context, id string) error {
 	if i.client == nil {
 		return fmt.Errorf("elasticsearch: client is not initialized")
+	}
+	if id == "" {
+		return fmt.Errorf("%w: id is required", errInvalidDocID)
 	}
 	docID, err := escapeDocID(id)
 	if err != nil {
@@ -152,6 +158,11 @@ func (i *Index[T]) Search(ctx context.Context, req SearchRequest) (*PaginatedRes
 
 // HybridSearch runs keyword + kNN with optional RRF fusion.
 func (i *Index[T]) HybridSearch(ctx context.Context, req HybridSearchRequest) (*PaginatedResult[T], error) {
+	for n, k := range req.KNN {
+		if err := k.validate(); err != nil {
+			return nil, fmt.Errorf("elasticsearch: knn[%d]: %w", n, err)
+		}
+	}
 	payload := map[string]any{}
 	if req.Query != nil {
 		payload["query"] = req.Query

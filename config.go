@@ -1,7 +1,9 @@
 package elasticsearch
 
 import (
+	"crypto/x509"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -24,6 +26,15 @@ const (
 // Config holds Elasticsearch client settings.
 // Fill this struct in the application layer (not from viper inside this library).
 type Config struct {
+	// APIKey is a base64 encoded Elasticsearch API key (ES Cloud, Serverless
+	// and hardened clusters). It replaces Username and Password; setting both
+	// is an error.
+	APIKey string
+	// CACert is the PEM CA that signed the cluster's certificate, for clusters
+	// with a private CA. It applies to the default transport; a transport
+	// passed to NewClientWithTransport brings its own TLS settings.
+	CACert string
+
 	// Addresses lists Elasticsearch node URLs for failover.
 	Addresses []string
 	// Username is the basic auth username when set.
@@ -61,6 +72,14 @@ func (c *Config) Validate() error {
 	if len(c.Addresses) == 0 {
 		return fmt.Errorf("elasticsearch config: at least one address is required")
 	}
+	if c.APIKey != "" && (c.Username != "" || c.Password != "") {
+		return fmt.Errorf("elasticsearch config: APIKey cannot be combined with Username/Password")
+	}
+	if c.CACert != "" {
+		if _, err := c.rootCAs(); err != nil {
+			return err
+		}
+	}
 	if err := c.validateTransportSecurity(); err != nil {
 		return err
 	}
@@ -94,12 +113,27 @@ func (c *Config) validateTransportSecurity() error {
 		if err != nil {
 			return fmt.Errorf("elasticsearch config: invalid address %q", redactAddress(addr))
 		}
-		hasCreds := c.Username != "" || c.Password != "" || u.User != nil
+		if !strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https") {
+			return fmt.Errorf("elasticsearch config: address %q must start with http:// or https://", redactAddress(addr))
+		}
+		if u.Host == "" {
+			return fmt.Errorf("elasticsearch config: address %q has no host", redactAddress(addr))
+		}
+		hasCreds := c.Username != "" || c.Password != "" || c.APIKey != "" || u.User != nil
 		if hasCreds && !strings.EqualFold(u.Scheme, "https") {
 			return fmt.Errorf("elasticsearch config: address %q must use https when credentials are set (set AllowInsecure to override)", u.Redacted())
 		}
 	}
 	return nil
+}
+
+// rootCAs parses CACert into a pool.
+func (c Config) rootCAs() (*x509.CertPool, error) {
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM([]byte(c.CACert)) {
+		return nil, fmt.Errorf("elasticsearch config: CACert is not valid PEM")
+	}
+	return pool, nil
 }
 
 func redactAddress(addr string) string {
@@ -108,3 +142,51 @@ func redactAddress(addr string) string {
 	}
 	return addr
 }
+
+const redactedValue = "***"
+
+// maskSecret returns "" for an empty secret and "***" otherwise.
+func maskSecret(s string) string {
+	if s == "" {
+		return ""
+	}
+	return redactedValue
+}
+
+// maskURLCredentials hides the user info of a URL-shaped value; values that are
+// not URLs with credentials are returned unchanged.
+func maskURLCredentials(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || u.User == nil {
+		return s
+	}
+	return u.Redacted()
+}
+
+func maskURLList(in []string) []string {
+	if in == nil {
+		return nil
+	}
+	out := make([]string, len(in))
+	for i, s := range in {
+		out[i] = maskURLCredentials(s)
+	}
+	return out
+}
+
+// String formats the config for logs with secrets masked.
+func (c Config) String() string {
+	type plain Config // drops methods so Sprintf does not recurse
+	p := plain(c)
+	p.Password = maskSecret(p.Password)
+	p.APIKey = maskSecret(p.APIKey)
+	p.Addresses = maskURLList(p.Addresses)
+	return fmt.Sprintf("elasticsearch.Config%+v", p)
+}
+
+// GoString makes %#v safe as well.
+func (c Config) GoString() string { return c.String() }
+
+// LogValue implements slog.LogValuer so structured loggers, JSON handlers
+// included, never print the password, the API key or address credentials.
+func (c Config) LogValue() slog.Value { return slog.StringValue(c.String()) }

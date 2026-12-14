@@ -91,6 +91,25 @@ type KNNQuery struct {
 }
 
 // RRFConfig configures reciprocal rank fusion for hybrid search.
+// maxKNNCandidates is Elasticsearch's limit for num_candidates.
+const maxKNNCandidates = 10000
+
+func (k KNNQuery) validate() error {
+	switch {
+	case k.Field == "":
+		return fmt.Errorf("field is required")
+	case len(k.QueryVector) == 0:
+		return fmt.Errorf("query_vector is required")
+	case k.K <= 0:
+		return fmt.Errorf("k must be positive")
+	case k.NumCandidates != 0 && k.NumCandidates < k.K:
+		return fmt.Errorf("num_candidates (%d) must not be smaller than k (%d)", k.NumCandidates, k.K)
+	case k.NumCandidates > maxKNNCandidates:
+		return fmt.Errorf("num_candidates must not exceed %d", maxKNNCandidates)
+	}
+	return nil
+}
+
 type RRFConfig struct {
 	// WindowSize is the rank window for RRF (ES default 100).
 	WindowSize int `json:"window_size,omitempty"`

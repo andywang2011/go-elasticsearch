@@ -2,6 +2,7 @@ package elasticsearch
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -28,6 +29,11 @@ func defaultBaseTransport(cfg Config) http.RoundTripper {
 		t := dt.Clone()
 		t.DialContext = (&net.Dialer{Timeout: cfg.Timeout, KeepAlive: 30 * time.Second}).DialContext
 		t.TLSHandshakeTimeout = cfg.Timeout
+		if cfg.CACert != "" {
+			if pool, err := cfg.rootCAs(); err == nil { // Validate already checked it
+				t.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: pool}
+			}
+		}
 		if cfg.MaxIdleConnsPerHost > 0 {
 			t.MaxIdleConnsPerHost = cfg.MaxIdleConnsPerHost
 		}
@@ -80,6 +86,7 @@ func ctxErr(ctx context.Context) error {
 func newClientWithRoundTripper(cfg Config, rt http.RoundTripper) (*conn, error) {
 	esCfg := es.Config{
 		Addresses: cfg.Addresses,
+		APIKey:    cfg.APIKey,
 		Username:  cfg.Username,
 		Password:  cfg.Password,
 		Transport: rt,

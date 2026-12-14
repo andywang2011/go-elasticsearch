@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Config.APIKey` (ES Cloud, Serverless and hardened clusters) and `Config.CACert` (a private CA for the default transport, with a TLS 1.2 floor). Until now a cluster with a private CA or API-key-only access could only be reached by building a transport by hand. `APIKey` together with `Username`/`Password` is an error, and an API key needs https like any credential.
+
+### Security
+
+- `Config.LogValue` (`slog.LogValuer`): the JSON handler no longer prints the password, the API key or credentials inside an address; before, only `fmt` verbs were masked.
+- Addresses must start with `http://` or `https://` and have a host; before, `es.example:9200` parsed as scheme `es.example` and passed the credential check.
+
+### Fixed
+
+- `IndexDoc` and `Delete` reject an empty id. An empty id turned an upsert into an auto-id `POST` and a delete into a request for the whole `_doc/` path.
+- `HybridSearch` validates each `KNNQuery` before sending (field, vector, `k > 0`, `num_candidates >= k` and at most 10000), so a bad request fails fast with the index of the offending entry. **Behaviour change** (the server used to answer with a 400).
+
+### Internal
+
+- `config_redact.go` merged into `config.go`.
+
 ## [0.4.1] - 2026-12-12
 
 ## [0.4.0] - 2026-12-12
