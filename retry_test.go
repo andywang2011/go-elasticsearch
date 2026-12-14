@@ -3,6 +3,7 @@ package elasticsearch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -106,11 +107,18 @@ func TestRetryTransport_RoundTrip(t *testing.T) {
 	}
 }
 
-func TestParseHTTPStatusPrefix(t *testing.T) {
-	var code int
-	n, err := parseHTTPStatusPrefix("elasticsearch http status 429: limit", &code)
-	if err != nil || code != 429 || n == 0 {
-		t.Fatalf("parse failed: n=%d code=%d err=%v", n, code, err)
+func TestStatusErrorIsTyped(t *testing.T) {
+	wrapped := fmt.Errorf("outer: %w", httpStatusError(429, "limit"))
+	var se *statusError
+	if !errors.As(wrapped, &se) || se.code != 429 {
+		t.Fatalf("not a typed status error: %v", wrapped)
+	}
+	if !isRetryableHTTPError(wrapped) {
+		t.Fatal("a wrapped 429 must stay retryable")
+	}
+	// A message that merely looks like a status is not one.
+	if isRetryableHTTPError(errors.New("elasticsearch http status 503: spoofed")) {
+		t.Fatal("string-matched status accepted")
 	}
 }
 

@@ -127,42 +127,29 @@ func isRetryableHTTPError(err error) bool {
 	if errors.Is(err, io.EOF) {
 		return true
 	}
+	var se *statusError
+	if errors.As(err, &se) {
+		return isRetryableStatus(se.code)
+	}
 	var netErr net.Error
 	if errors.As(err, &netErr) {
 		return netErr.Timeout()
 	}
-	msg := err.Error()
-	if strings.HasPrefix(msg, "elasticsearch http status ") {
-		var code int
-		if _, scanErr := parseHTTPStatusPrefix(msg, &code); scanErr == nil && (code == 429 || code >= 500) {
-			return true
-		}
-		return false
-	}
 	return false
 }
 
-func parseHTTPStatusPrefix(msg string, code *int) (int, error) {
-	const prefix = "elasticsearch http status "
-	if !strings.HasPrefix(msg, prefix) {
-		return 0, errors.New("not http status error")
-	}
-	rest := msg[len(prefix):]
-	n := 0
-	*code = 0
-	for n < len(rest) && rest[n] >= '0' && rest[n] <= '9' {
-		*code = *code*10 + int(rest[n]-'0')
-		n++
-	}
-	if n == 0 {
-		return 0, errors.New("no status code")
-	}
-	return n, nil
+// statusError is a retryable HTTP status reported by the transport. The detail
+// holds only the Elasticsearch error type, never the body.
+type statusError struct {
+	code   int
+	detail string
 }
 
-func httpStatusError(code int, body string) error {
-	return fmt.Errorf("elasticsearch http status %d: %s", code, body)
+func (e *statusError) Error() string {
+	return fmt.Sprintf("elasticsearch http status %d: %s", e.code, e.detail)
 }
+
+func httpStatusError(code int, detail string) error { return &statusError{code: code, detail: detail} }
 
 func isRetryableStatus(code int) bool {
 	return code == 429 || code >= 500

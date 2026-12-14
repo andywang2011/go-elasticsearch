@@ -22,7 +22,7 @@ func TestAPIKeyIsSentAndConflictsWithBasicAuth(t *testing.T) {
 	rt := rtFunc(func(r *http.Request) (*http.Response, error) {
 		got = r.Header.Get("Authorization")
 		h := http.Header{"X-Elastic-Product": []string{"Elasticsearch"}, "Content-Type": []string{"application/json"}}
-		return &http.Response{StatusCode: 200, Header: h, Body: io.NopCloser(strings.NewReader(`{}`)), Request: r}, nil
+		return &http.Response{StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader(`{}`)), Request: r}, nil
 	})
 	c, err := NewClientWithTransport(context.Background(), Config{Addresses: []string{"https://es.example:9200"}, APIKey: "abc123=="}, rt)
 	if err != nil {

@@ -15,6 +15,7 @@ import (
 type conn struct {
 	cfg    Config
 	client *es.Client
+	rt     http.RoundTripper
 }
 
 var _ Client = (*conn)(nil)
@@ -29,11 +30,13 @@ func defaultBaseTransport(cfg Config) http.RoundTripper {
 		t := dt.Clone()
 		t.DialContext = (&net.Dialer{Timeout: cfg.Timeout, KeepAlive: 30 * time.Second}).DialContext
 		t.TLSHandshakeTimeout = cfg.Timeout
+		t.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 		if cfg.CACert != "" {
 			if pool, err := cfg.rootCAs(); err == nil { // Validate already checked it
-				t.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: pool}
+				t.TLSClientConfig.RootCAs = pool
 			}
 		}
+		t.MaxIdleConnsPerHost = defaultMaxIdleConnsPerHost
 		if cfg.MaxIdleConnsPerHost > 0 {
 			t.MaxIdleConnsPerHost = cfg.MaxIdleConnsPerHost
 		}
@@ -41,6 +44,10 @@ func defaultBaseTransport(cfg Config) http.RoundTripper {
 	}
 	return http.DefaultTransport
 }
+
+// defaultMaxIdleConnsPerHost replaces the stdlib default of 2, which makes a
+// service that talks to one cluster reconnect under load.
+const defaultMaxIdleConnsPerHost = 32
 
 func buildTransport(cfg Config, base http.RoundTripper) http.RoundTripper {
 	return &retryTransport{
@@ -98,17 +105,20 @@ func newClientWithRoundTripper(cfg Config, rt http.RoundTripper) (*conn, error) 
 	if err != nil {
 		return nil, fmt.Errorf("elasticsearch: connect: %w", err)
 	}
-	return &conn{cfg: cfg, client: esClient}, nil
+	return &conn{cfg: cfg, client: esClient, rt: rt}, nil
 }
 
 // Ping checks cluster availability.
-func (c *conn) Ping(ctx context.Context) error {
+func (c *conn) Ping(ctx context.Context) error { //nolint:contextcheck // a nil ctx from legacy callers is tolerated and replaced by Background
 	if c == nil || c.client == nil {
 		return fmt.Errorf("elasticsearch: client is not initialized")
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	resp, err := c.client.Ping(c.client.Ping.WithContext(ctx))
 	if err != nil {
-		return err
+		return fmt.Errorf("elasticsearch: ping: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.IsError() {
@@ -119,4 +129,30 @@ func (c *conn) Ping(ctx context.Context) error {
 
 func (c *conn) refresh() string {
 	return string(c.cfg.RefreshPolicy)
+}
+
+// Close releases idle connections held by the client. The client has no other
+// background resources; Close is idempotent and the client stays usable (it
+// reconnects on demand), so a late request does not fail.
+func (c *conn) Close(context.Context) error {
+	if c == nil {
+		return nil
+	}
+	type idleCloser interface{ CloseIdleConnections() }
+	rt := c.rt
+	for rt != nil {
+		if ic, ok := rt.(idleCloser); ok {
+			ic.CloseIdleConnections()
+			return nil
+		}
+		switch v := rt.(type) {
+		case *retryTransport:
+			rt = v.base
+		case *timeoutTransport:
+			rt = v.base
+		default:
+			return nil
+		}
+	}
+	return nil
 }

@@ -71,6 +71,11 @@ func validateIndexName(name string) error {
 	return nil
 }
 
+// maxDocBytes bounds one indexed document (Elasticsearch rejects bodies above 100 MB anyway).
+const maxDocBytes = 32 << 20
+
+var errDocTooLarge = errors.New("elasticsearch: document too large")
+
 var errInvalidDocID = errors.New("elasticsearch: invalid document id")
 
 // escapeDocID path-escapes a document id so it cannot add path segments, query parameters or
@@ -99,6 +104,9 @@ func (i *Index[T]) IndexDoc(ctx context.Context, id string, body any) error {
 	if err != nil {
 		return fmt.Errorf("elasticsearch: marshal document: %w", err)
 	}
+	if len(data) > maxDocBytes {
+		return fmt.Errorf("%w: %d bytes", errDocTooLarge, len(data))
+	}
 	req := esapi.IndexRequest{
 		Index:      i.name,
 		DocumentID: docID,
@@ -107,7 +115,7 @@ func (i *Index[T]) IndexDoc(ctx context.Context, id string, body any) error {
 	}
 	resp, err := req.Do(ctx, i.client.client)
 	if err != nil {
-		return err
+		return fmt.Errorf("elasticsearch: index: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.IsError() {
@@ -135,7 +143,7 @@ func (i *Index[T]) Delete(ctx context.Context, id string) error {
 	}
 	resp, err := req.Do(ctx, i.client.client)
 	if err != nil {
-		return err
+		return fmt.Errorf("elasticsearch: delete: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.IsError() && resp.StatusCode != http.StatusNotFound {
@@ -225,7 +233,7 @@ func (i *Index[T]) searchBody(ctx context.Context, body []byte) (*PaginatedResul
 	}
 	resp, err := esReq.Do(ctx, i.client.client)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("elasticsearch: search: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.IsError() {

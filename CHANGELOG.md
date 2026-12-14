@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- `Client` gains `Close(ctx)` (releases idle connections, idempotent); custom implementations and mocks must add it.
+
+### Security
+
+- `Config.String` / `%#v` / `slog` mask the credentials of an address `url.Parse` rejects (a password holding `/` or `#`); before, such an address was printed unchanged.
+- Requests documents above 32 MiB, kNN vectors above 4096 dimensions and `k` above 10000 are refused client-side.
+- The default transport sets a TLS 1.2 floor explicitly.
+
+### Fixed
+
+- Retryable HTTP statuses are a typed error (`errors.As`) instead of a parsed message prefix, so an error whose text merely looks like a status is not retried.
+- `MaxIdleConnsPerHost` defaults to 32 (was the stdlib 2).
+- Operation errors are wrapped with the operation (`elasticsearch: search: ...`); `Ping(nil)` no longer panics.
+
 ### Added
 
 - `Config.APIKey` (ES Cloud, Serverless and hardened clusters) and `Config.CACert` (a private CA for the default transport, with a TLS 1.2 floor). Until now a cluster with a private CA or API-key-only access could only be reached by building a transport by hand. `APIKey` together with `Username`/`Password` is an error, and an API key needs https like any credential.

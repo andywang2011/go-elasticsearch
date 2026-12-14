@@ -157,7 +157,18 @@ func maskSecret(s string) string {
 // not URLs with credentials are returned unchanged.
 func maskURLCredentials(s string) string {
 	u, err := url.Parse(s)
-	if err != nil || u.User == nil {
+	if err != nil {
+		// url.Parse rejects a password holding "/" or "#"; printing the input
+		// then would print the password.
+		if i := strings.LastIndex(s, "@"); i >= 0 {
+			if j := strings.Index(s, "://"); j >= 0 && j < i {
+				return s[:j+3] + redactedValue + s[i:]
+			}
+			return redactedValue + s[i:]
+		}
+		return s
+	}
+	if u.User == nil {
 		return s
 	}
 	return u.Redacted()

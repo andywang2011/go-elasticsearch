@@ -90,9 +90,11 @@ type KNNQuery struct {
 	Filter map[string]any `json:"filter,omitempty"`
 }
 
-// RRFConfig configures reciprocal rank fusion for hybrid search.
 // maxKNNCandidates is Elasticsearch's limit for num_candidates.
 const maxKNNCandidates = 10000
+
+// maxKNNDims is Elasticsearch's limit for dense_vector dimensions.
+const maxKNNDims = 4096
 
 func (k KNNQuery) validate() error {
 	switch {
@@ -104,12 +106,17 @@ func (k KNNQuery) validate() error {
 		return fmt.Errorf("k must be positive")
 	case k.NumCandidates != 0 && k.NumCandidates < k.K:
 		return fmt.Errorf("num_candidates (%d) must not be smaller than k (%d)", k.NumCandidates, k.K)
+	case len(k.QueryVector) > maxKNNDims:
+		return fmt.Errorf("query_vector must not exceed %d dimensions", maxKNNDims)
+	case k.K > maxKNNCandidates:
+		return fmt.Errorf("k must not exceed %d", maxKNNCandidates)
 	case k.NumCandidates > maxKNNCandidates:
 		return fmt.Errorf("num_candidates must not exceed %d", maxKNNCandidates)
 	}
 	return nil
 }
 
+// RRFConfig configures reciprocal rank fusion.
 type RRFConfig struct {
 	// WindowSize is the rank window for RRF (ES default 100).
 	WindowSize int `json:"window_size,omitempty"`

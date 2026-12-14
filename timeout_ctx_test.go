@@ -189,7 +189,8 @@ func TestSearch_totalRelation(t *testing.T) {
 
 type fakeClient struct{}
 
-func (fakeClient) Ping(context.Context) error { return nil }
+func (fakeClient) Ping(context.Context) error  { return nil }
+func (fakeClient) Close(context.Context) error { return nil }
 
 func TestNewIndex_unsupportedClient(t *testing.T) {
 	if _, err := NewIndex[any](fakeClient{}, "i"); !errors.Is(err, ErrUnsupportedClient) {
