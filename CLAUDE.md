@@ -6,7 +6,7 @@
 ## 定位
 
 - 独立 module `github.com/andywang2011/go-elasticsearch`：ES 文档 CRUD、关键字检索、混合检索（bool + kNN + RRF）。
-- 不依赖其他 go-*；泛型 API（`Index[T]`）。已发布 v0.2.0。
+- 不依赖其他 go-*；泛型 API（`Index[T]`）。版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 

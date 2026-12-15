@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Indirect OpenTelemetry dependencies v1.47.0 → v1.48.0 (pulled by the official client; no API change).
+
 ## [0.5.0] - 2026-12-14
 
 ### Changed (breaking)
