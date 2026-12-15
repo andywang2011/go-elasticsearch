@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Changed
 
 - **Breaking (server compatibility):** the official client moves from `github.com/elastic/go-elasticsearch/v8` v8.19.7 to `/v9` v9.6.0. The library API is unchanged, but the client now targets Elasticsearch 9.x; Elastic does not guarantee it against 8.x servers. `Next` / `Sort` cursors are now `[]types.FieldValue` from the v9 `typedapi/types` package.
