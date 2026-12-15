@@ -11,8 +11,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/elastic/go-elasticsearch/v8/esapi"
-	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
+	"github.com/elastic/go-elasticsearch/v9/esapi"
+	"github.com/elastic/go-elasticsearch/v9/typedapi/types"
 )
 
 // IndexAPI defines typed index operations.

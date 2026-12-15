@@ -138,3 +138,23 @@ func TestKNNQueryValidation(t *testing.T) {
 		t.Fatalf("HybridSearch must reject an invalid knn before any request: %v", err)
 	}
 }
+
+func TestBasicAuthIsSent(t *testing.T) {
+	var user, pass string
+	var ok bool
+	rt := rtFunc(func(r *http.Request) (*http.Response, error) {
+		user, pass, ok = r.BasicAuth()
+		h := http.Header{"X-Elastic-Product": []string{"Elasticsearch"}, "Content-Type": []string{"application/json"}}
+		return &http.Response{StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader(`{}`)), Request: r}, nil
+	})
+	c, err := NewClientWithTransport(context.Background(), Config{Addresses: []string{"https://es.example:9200"}, Username: "elastic", Password: "s3cret"}, rt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Ping(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !ok || user != "elastic" || pass != "s3cret" {
+		t.Fatalf("basic auth = %v %q %q", ok, user, pass)
+	}
+}

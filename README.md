@@ -8,6 +8,8 @@ Testable Elasticsearch client for Go with typed `Index[T]`, keyword search, and 
 go get github.com/andywang2011/go-elasticsearch@latest
 ```
 
+Built on the official `github.com/elastic/go-elasticsearch/v9` client; targets Elasticsearch 9.x servers.
+
 ## Quick start
 
 ```go

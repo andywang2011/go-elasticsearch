@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	es "github.com/elastic/go-elasticsearch/v8"
+	"github.com/elastic/elastic-transport-go/v8/elastictransport"
+	es "github.com/elastic/go-elasticsearch/v9"
 )
 
 type conn struct {
@@ -91,17 +92,23 @@ func ctxErr(ctx context.Context) error {
 }
 
 func newClientWithRoundTripper(cfg Config, rt http.RoundTripper) (*conn, error) {
-	esCfg := es.Config{
-		Addresses: cfg.Addresses,
-		APIKey:    cfg.APIKey,
-		Username:  cfg.Username,
-		Password:  cfg.Password,
-		Transport: rt,
-		// retryTransport is the only retry layer; the library's own would resend
-		// writes.
-		DisableRetry: true,
+	opts := []es.Option{
+		es.WithAddresses(cfg.Addresses...),
+		es.WithTransportOptions(
+			elastictransport.WithTransport(rt),
+			// retryTransport is the only retry layer; the library's own would
+			// resend writes.
+			elastictransport.WithDisableRetry(),
+		),
 	}
-	esClient, err := es.NewClient(esCfg)
+	// The transport prefers the API key when both are set, as before.
+	if cfg.APIKey != "" {
+		opts = append(opts, es.WithAPIKey(cfg.APIKey))
+	}
+	if cfg.Username != "" || cfg.Password != "" {
+		opts = append(opts, es.WithBasicAuth(cfg.Username, cfg.Password))
+	}
+	esClient, err := es.New(opts...)
 	if err != nil {
 		return nil, fmt.Errorf("elasticsearch: connect: %w", err)
 	}
