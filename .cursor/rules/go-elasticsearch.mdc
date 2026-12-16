@@ -6,7 +6,7 @@ globs:
 
 # go-elasticsearch
 
-Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - Entry points: `NewClient(ctx, cfg)`, `NewClientWithTransport` (injection for unit tests), and the generic `NewIndex[T]`.
 - Boundary: vectors are produced by the business side; the library has no embedding built in.
