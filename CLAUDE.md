@@ -1,12 +1,15 @@
-# go-elasticsearch AI 开发上下文
+# go-elasticsearch AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 独立 module `github.com/andywang2011/go-elasticsearch`：ES 文档 CRUD、关键字检索、混合检索（bool + kNN + RRF）。
-- 不依赖其他 go-*；泛型 API（`Index[T]`）。版本以 `git tag` / CHANGELOG 为准。
+- Standalone module `github.com/andywang2011/go-elasticsearch`: document CRUD, keyword search, and hybrid search (bool + kNN + RRF).
+- Depends on no other go-*; the API is generic (`Index[T]`). `git tag` and the CHANGELOG are authoritative for versions.
 
 ## Commands
 
@@ -15,29 +18,29 @@ go build ./... && go test ./...
 go doc .
 ```
 
-## API 概览（详见 doc.go / README）
+## API overview (see doc.go / README for detail)
 
-| 入口 | 说明 |
+| Entry point | Notes |
 |---|---|
-| `NewClient(ctx, cfg) (Client, error)` / `NewClientWithTransport(ctx, cfg, rt)` | 后者注入 `http.RoundTripper` 供单测 |
-| `NewIndex[T any](client, indexName) (IndexAPI[T], error)` | 泛型文档操作 |
-| `query.go` | 关键字 / kNN / 混合（RRF 融合） |
-| `limits.go` / `retry.go` | body 上限、重试 |
+| `NewClient(ctx, cfg) (Client, error)` / `NewClientWithTransport(ctx, cfg, rt)` | The second injects an `http.RoundTripper` for unit tests |
+| `NewIndex[T any](client, indexName) (IndexAPI[T], error)` | Generic document operations |
+| `query.go` | Keyword, kNN, and hybrid search (RRF fusion) |
+| `limits.go` / `retry.go` | Body limits and retry |
 
-约定：**向量由业务侧生成，库不内置 embedding**（设计边界，勿扩）。
+Convention: **vectors are produced by the business side; the library has no embedding built in.** That is a design boundary — do not extend past it.
 
-## 设计约束（doc.go 为事实源）
+## Design constraints (doc.go is the source of truth)
 
-- 调用方注入 `Config`（地址/凭证/池参数）；无 viper / 不读环境变量 / 无 `Fatal` / 无单例。
-- `Client` 为接口（client_iface.go）；HTTP transport 可注入 → httptest 单测。
-- Secure defaults：带凭据（用户名/密码/`APIKey`）必须 https（除非 `AllowInsecure`）；私有 CA 用 `CACert`；响应体 `io.LimitReader` 上限；超时必设；`String`/`GoString`/`LogValue` 脱敏。
+- The caller injects `Config` (addresses, credentials, pool parameters). No viper, no environment reads, no `Fatal`, no singletons.
+- `Client` is an interface (`client_iface.go`), and the HTTP transport is injectable, which is what makes httptest unit tests possible.
+- Secure defaults: credentials — a username and password, or an `APIKey` — require https unless `AllowInsecure` is set. A private CA goes in `CACert`. The response body is bounded by `io.LimitReader`, a timeout is always set, and `String`, `GoString` and `LogValue` redact secrets.
 
-## 改库规则
+## Rules for changing this library
 
-- 公共 API（含泛型签名、RRF 融合语义）破坏性变更 → CHANGELOG + major；行为变更 → CHANGELOG + 提醒人打 tag；不碰应用侧 go.mod、不加 replace。
-- 测试：注入 transport 覆盖 CRUD/检索/混合/错误映射；不依赖真实 ES。
-- README 仅四段；Quick start 与 `example_test.go` 逐字一致；导出标识符英文 godoc。
+- A breaking change to the public API, including a generic signature or the RRF fusion semantics, takes CHANGELOG plus a major version. A behaviour change goes in the CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod` and do not add a `replace`.
+- Tests: inject a transport to cover CRUD, search, hybrid search and error mapping. Never depend on a real Elasticsearch.
+- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
 
-## 文档索引
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`

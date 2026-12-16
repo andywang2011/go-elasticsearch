@@ -7,27 +7,28 @@ description: >-
   embedding pipelines (vectors stay caller-side).
 ---
 
-# go-elasticsearch 库开发
+# Working on the go-elasticsearch library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- 设计边界：**不内置 embedding/向量生成**；不引入第二个 go-*。
-- `Client` 接口 + transport 注入是测试契约；泛型签名与 RRF 融合语义变更 = 破坏性 → CHANGELOG + major。
-- 无 viper/env/Fatal/单例；TLS 优先；body 上限与超时必设。
-- 提醒人打 tag；不碰应用侧 go.mod。
+- Design boundary: **no embedding or vector generation built in**, and never add a second go-* dependency.
+- The `Client` interface plus transport injection is the testing contract. A change to a generic signature or to the RRF fusion semantics is breaking: CHANGELOG plus a major version.
+- No viper, no environment reads, no Fatal, no singletons. TLS first. A body limit and a timeout are always set.
+- Ask the maintainer to tag; do not touch the application side's `go.mod`.
 
-## 流程
+## Procedure
 
-1. 读 [doc.go](../../../doc.go) + `go doc .`。
-2. 实现 + 测试（注入 RoundTripper/httptest，覆盖 CRUD/检索/混合/错误映射）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md。
-4. `go build ./... && go test ./...`。
-5. 提醒打 tag。
+1. Read [doc.go](../../../doc.go) and `go doc .`.
+2. Implement, with tests injecting a RoundTripper or using httptest, covering CRUD, search, hybrid search and error mapping.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step.
+4. Run `go build ./... && go test ./...`.
+5. Ask the maintainer to tag.
 
 ## Done checklist
 
-- [ ] 未越界加 embedding 逻辑
-- [ ] 泛型与融合语义变更已标破坏性
-- [ ] CHANGELOG / example 已同步；已提醒打 tag
+- [ ] No embedding logic has crept past the boundary
+- [ ] A change to a generic signature or the fusion semantics is marked breaking
+- [ ] CHANGELOG and examples are in step, and a tag has been requested
