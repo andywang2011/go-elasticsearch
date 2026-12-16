@@ -39,7 +39,7 @@ Convention: **vectors are produced by the business side; the library has no embe
 
 - A breaking change to the public API, including a generic signature or the RRF fusion semantics, takes CHANGELOG plus a major version. A behaviour change goes in the CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod` and do not add a `replace`.
 - Tests: inject a transport to cover CRUD, search, hybrid search and error mapping. Never depend on a real Elasticsearch.
-- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
+- The README has exactly four sections (Install / Quick start / Examples / License). The Quick start shows how an application actually calls the library and must contain no test scaffolding (no `httptest`, no fake server, no recorder); `example_test.go` carries the compiled proof, and the two no longer have to match word for word. Every exported identifier carries English godoc.
 
 ## Document index
 

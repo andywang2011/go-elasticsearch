@@ -2,6 +2,10 @@
 
 Testable Elasticsearch client for Go with typed `Index[T]`, keyword search, and hybrid kNN + RRF retrieval.
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/andywang2011/go-elasticsearch.svg)](https://pkg.go.dev/github.com/andywang2011/go-elasticsearch)
+[![test](https://github.com/andywang2011/go-elasticsearch/actions/workflows/test.yml/badge.svg)](https://github.com/andywang2011/go-elasticsearch/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## Install
 
 ```bash
@@ -44,7 +48,7 @@ _ = result
 
 ## Examples
 
-Runnable, compile-checked examples live in the `example_test.go` files and render on pkg.go.dev: see `ExampleIndex_HybridSearch` and the other `Example*` functions. Examples that need a live server are compiled but not run.
+Runnable examples are the `Example*` functions in `example_test.go`; they compile and run with the test suite and render on [pkg.go.dev](https://pkg.go.dev/github.com/andywang2011/go-elasticsearch#pkg-examples).
 
 ## License
 
