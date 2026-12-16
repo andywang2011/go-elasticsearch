@@ -1,12 +1,12 @@
 ---
 description: go-elasticsearch 库修改约定（CRUD/检索/混合，向量归业务）
 globs:
-  - "go-elasticsearch/**/*"
+  - "**/*"
 ---
 
 # go-elasticsearch
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
 
 - 入口：`NewClient(ctx,cfg)` / `NewClientWithTransport`（单测注入）/ `NewIndex[T]`（泛型）。
 - 边界：向量由业务生成，库不内置 embedding。
